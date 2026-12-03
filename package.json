@@ -1,0 +1,77 @@
+{
+  "name": "riplayer",
+  "productName": "riplayer",
+  "version": "1.0.0",
+  "description": "riplayer вЂ” СЃРѕРІСЂРµРјРµРЅРЅС‹Р№ РјСѓР·С‹РєР°Р»СЊРЅС‹Р№ РїР»РµРµСЂ РґР»СЏ Р»РѕРєР°Р»СЊРЅРѕР№ РєРѕР»Р»РµРєС†РёРё",
+  "main": "./out/main/index.js",
+  "author": "rixxieq",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dist": "electron-vite build && electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.rixxieq.riplayer",
+    "productName": "riplayer",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "riplayer",
+      "artifactName": "riplayer-${version}-setup.exe"
+    },
+    "portable": {
+      "artifactName": "riplayer-${version}-portable.exe"
+    },
+    "publish": null
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "lucide-react": "^1.86.0",
+    "music-metadata": "^13.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1"
+  }
+}
