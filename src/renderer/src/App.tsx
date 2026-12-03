@@ -6,6 +6,7 @@ import { usePlayer } from './store/player'
 import { useUser } from './store/user'
 import { routeKeyOf, useUi } from './store/ui'
 import { startPersistence, saveNow } from './store/persist'
+import { initUpdates } from './store/update'
 import { useCurrentTrack } from './lib/hooks'
 import { rgbString, toAccent } from './lib/color'
 import { TitleBar } from './components/TitleBar'
@@ -42,6 +43,7 @@ async function boot(): Promise<void> {
   window.rip.onWindowState((w) => useUi.getState().setWin(w))
   void window.rip.getProgress().then((p) => useLibrary.getState().setProgress(p))
   startPersistence()
+  initUpdates()
 }
 
 function useKeyboard(): void {

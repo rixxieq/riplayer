@@ -1,6 +1,30 @@
 import { useEffect, useRef } from 'react'
-import { ChevronLeft, ChevronRight, Copy, Minus, PictureInPicture2, Search, Square, X } from 'lucide-react'
+import { ArrowDownToLine, ChevronLeft, ChevronRight, Copy, Minus, PictureInPicture2, Search, Square, X } from 'lucide-react'
 import { useUi } from '../store/ui'
+import { useUpdate } from '../store/update'
+import { saveNow } from '../store/persist'
+
+/** shown once an update has been downloaded (or, in the portable build, once one exists) */
+function UpdateButton(): React.JSX.Element | null {
+  const s = useUpdate((st) => st.status)
+  if (!s || (s.state !== 'ready' && s.state !== 'available')) return null
+  const ready = s.state === 'ready'
+  return (
+    <button
+      className="update-btn no-drag"
+      title={ready ? `Версия ${s.version} скачана. Плеер перезапустится, очередь и позиция сохранятся.` : `Вышла версия ${s.version}: открыть страницу загрузки`}
+      onClick={() => {
+        if (ready) {
+          saveNow()
+          window.setTimeout(() => window.rip.installUpdate(), 300)
+        } else if (s.url) void window.rip.openExternal(s.url)
+      }}
+    >
+      <ArrowDownToLine size={15} />
+      {ready ? 'Обновить' : `Доступна ${s.version}`}
+    </button>
+  )
+}
 
 export function WindowControls(): React.JSX.Element {
   const maximized = useUi((s) => s.maximized)
@@ -81,6 +105,7 @@ export function TitleBar(): React.JSX.Element {
         <kbd>Ctrl K</kbd>
       </div>
       <div className="titlebar-spacer" />
+      <UpdateButton />
       <WindowControls />
     </header>
   )
