@@ -28,6 +28,10 @@ npm run typecheck  # проверка типов
    git push origin main vX.Y.Z
    ```
 
+Вместе с exe в релиз загружаются `latest.yml` и `riplayer-X.Y.Z-setup.exe.blockmap`: по ним установленный плеер
+находит и скачивает обновление (electron-updater). Не удаляйте их из релиза, иначе обновление не придёт.
+Portable-версия сама не обновляется.
+
 Сборка не пройдёт, если тег не совпадает с версией в `package.json` или в CHANGELOG нет раздела этой версии.
 Ручной запуск workflow (Actions → release → Run workflow) собирает exe без релиза: они прикрепляются к запуску как артефакт.
 

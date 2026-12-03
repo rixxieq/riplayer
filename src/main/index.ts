@@ -22,6 +22,7 @@ import thumbPrev from '../../resources/thumb-prev.png?asset'
 import { Library } from './library'
 import { getLyrics } from './lyrics'
 import { DiscordPresence } from './discord'
+import { Updater } from './updater'
 import { flushState, loadBounds, loadStateSync, saveBounds, saveState } from './state'
 import type { PersistedState, PlayerCommand, PlayerStateMsg, Settings } from '../shared/types'
 
@@ -50,6 +51,7 @@ let quitting = false
 let mini = false
 let normalBounds: Electron.Rectangle | null = null
 let discord: DiscordPresence | null = null
+let updater: Updater | null = null
 let lastPlayer: PlayerStateMsg = {
   playing: false,
   hasTrack: false,
@@ -370,13 +372,18 @@ function registerIpc(): void {
   })
   ipcMain.on('settings:sync', (_e, s: Settings) => {
     const prevRoot = settings.libraryPath
+    const prevAutoUpdate = settings.autoUpdate
     settings = s
     library.setHideDuplicates(s.hideDuplicates)
     if (s.libraryPath && s.libraryPath !== prevRoot) void library.setRoot(s.libraryPath)
     if (s.closeToTray) ensureTray()
     if (mini && win) win.setAlwaysOnTop(s.miniOnTop, 'floating')
     discord?.configure(s.discordRpc, s.discordCovers)
+    if (s.autoUpdate !== prevAutoUpdate) updater?.setAuto(s.autoUpdate)
   })
+  ipcMain.handle('update:get', () => updater?.get())
+  ipcMain.handle('update:check', () => updater?.check())
+  ipcMain.on('update:install', () => updater?.install())
   ipcMain.handle('app:gpuActive', () => app.isHardwareAccelerationEnabled())
   ipcMain.on('app:relaunch', async () => {
     quitting = true
@@ -458,6 +465,14 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
   createWindow()
   if (settings.closeToTray) ensureTray()
+
+  updater = new Updater(
+    (s) => send('update:status', s),
+    () => {
+      quitting = true // skip close-to-tray
+    }
+  )
+  updater.setAuto(settings.autoUpdate)
 
   discord = new DiscordPresence()
   discord.configure(settings.discordRpc, settings.discordCovers)

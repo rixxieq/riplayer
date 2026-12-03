@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { FolderOpen, Keyboard, RefreshCw } from 'lucide-react'
+import { ArrowDownToLine, FolderOpen, Keyboard, RefreshCw } from 'lucide-react'
 import { useUser } from '../store/user'
 import { useLibrary } from '../store/library'
 import { useUi } from '../store/ui'
 import { engine } from '../audio/engine'
 import { saveNow } from '../store/persist'
+import { checkUpdates, useUpdate } from '../store/update'
 import { fmtDuration, fmtSize, nTracks } from '../lib/format'
 import type { Settings } from '../../../shared/types'
 
@@ -57,6 +58,67 @@ function GpuSetting(): React.JSX.Element {
           </button>
         </div>
       )}
+    </>
+  )
+}
+
+function updateText(s: ReturnType<typeof useUpdate.getState>['status']): string {
+  if (!s) return ''
+  switch (s.state) {
+    case 'unsupported':
+      return 'Обновления работают только в установленной версии'
+    case 'checking':
+      return 'Проверка…'
+    case 'none':
+      return `Установлена последняя версия ${s.current}`
+    case 'available':
+      return `Вышла версия ${s.version}. Portable-версия не обновляется сама: скачайте новую со страницы релиза`
+    case 'downloading':
+      return `Скачивается версия ${s.version}… ${s.percent ?? 0}%`
+    case 'ready':
+      return `Версия ${s.version} скачана и установится при выходе из плеера, или сразу по кнопке`
+    case 'error':
+      return `Не удалось проверить: ${s.error ?? 'нет связи с GitHub'}`
+    default:
+      return `Версия ${s.current}`
+  }
+}
+
+function UpdateSetting(): React.JSX.Element {
+  const s = useUpdate((st) => st.status)
+  const busy = s?.state === 'checking' || s?.state === 'downloading'
+  return (
+    <>
+      <Toggle
+        k="autoUpdate"
+        label="Обновлять автоматически"
+        desc="Плеер сам проверяет новые версии на GitHub, скачивает их в фоне и ставит при выходе. Ярлыки и настройки остаются на месте."
+      />
+      <div className="setting">
+        <div className="setting-text">
+          <span>riplayer {__APP_VERSION__}</span>
+          <small>{updateText(s)}</small>
+        </div>
+        {s?.state === 'ready' ? (
+          <button
+            className="btn primary"
+            onClick={() => {
+              saveNow()
+              window.setTimeout(() => window.rip.installUpdate(), 300)
+            }}
+          >
+            <ArrowDownToLine size={15} /> Перезапустить и обновить
+          </button>
+        ) : s?.state === 'available' && s.url ? (
+          <button className="btn" onClick={() => void window.rip.openExternal(s.url!)}>
+            <ArrowDownToLine size={15} /> Открыть релиз
+          </button>
+        ) : (
+          <button className="btn ghost" disabled={!s || s.state === 'unsupported' || busy} onClick={() => void checkUpdates()}>
+            <RefreshCw size={15} /> Проверить
+          </button>
+        )}
+      </div>
     </>
   )
 }
@@ -259,6 +321,11 @@ export function SettingsView(): React.JSX.Element {
             <Keyboard size={15} /> Показать
           </button>
         </div>
+      </section>
+
+      <section className="settings-group">
+        <h2>Обновления</h2>
+        <UpdateSetting />
       </section>
 
       <div className="about">

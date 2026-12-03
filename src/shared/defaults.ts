@@ -22,6 +22,7 @@ export const defaultSettings = (): Settings => ({
   miniGameMode: true,
   discordRpc: true,
   discordCovers: true,
+  autoUpdate: true,
   outputDevice: 'default',
   resumePlayback: true,
   defaultSpeed: 1

@@ -116,6 +116,21 @@ export interface Settings {
   discordRpc: boolean
   /** look up album covers online (Deezer, then iTunes) for the Discord status */
   discordCovers: boolean
+  /** check GitHub Releases for updates and install them */
+  autoUpdate: boolean
+}
+
+export interface UpdateStatus {
+  state: 'unsupported' | 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'error'
+  /** running version */
+  current: string
+  /** portable exe: can only point to the release page */
+  portable: boolean
+  version?: string
+  percent?: number
+  url?: string
+  error?: string
+  checkedAt?: number
 }
 
 export interface Playlist {

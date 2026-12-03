@@ -7,6 +7,7 @@ import type {
   PlayerStateMsg,
   ScanProgress,
   Settings,
+  UpdateStatus,
   WindowState
 } from '../shared/types'
 
@@ -30,6 +31,14 @@ const api = {
   chooseFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:folder'),
   gpuActive: (): Promise<boolean> => ipcRenderer.invoke('app:gpuActive'),
   relaunch: (): void => ipcRenderer.send('app:relaunch'),
+  getUpdate: (): Promise<UpdateStatus | undefined> => ipcRenderer.invoke('update:get'),
+  checkUpdate: (): Promise<UpdateStatus | undefined> => ipcRenderer.invoke('update:check'),
+  installUpdate: (): void => ipcRenderer.send('update:install'),
+  onUpdate: (cb: (s: UpdateStatus) => void): (() => void) => {
+    const h = (_e: unknown, s: UpdateStatus): void => cb(s)
+    ipcRenderer.on('update:status', h)
+    return () => ipcRenderer.removeListener('update:status', h)
+  },
   showTrack: (id: string): Promise<void> => ipcRenderer.invoke('shell:showTrack', id),
   openLibrary: (): Promise<void> => ipcRenderer.invoke('shell:openLibrary'),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('shell:openExternal', url),
