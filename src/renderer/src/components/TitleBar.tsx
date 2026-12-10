@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { ArrowDownToLine, ChevronLeft, ChevronRight, Copy, Minus, PictureInPicture2, Search, Square, X } from 'lucide-react'
+import { ArrowDownToLine, ChevronLeft, ChevronRight, Copy, Minus, Search, Square, X } from 'lucide-react'
+import { DiscordButton } from './DiscordButton'
 import { useUi } from '../store/ui'
 import { useUpdate } from '../store/update'
 import { saveNow } from '../store/persist'
@@ -30,9 +31,6 @@ export function WindowControls(): React.JSX.Element {
   const maximized = useUi((s) => s.maximized)
   return (
     <div className="win-controls no-drag">
-      <button className="win-btn" onClick={() => window.rip.setMini(true)} title="Мини-плеер (Ctrl+M)">
-        <PictureInPicture2 size={15} />
-      </button>
       <button className="win-btn" onClick={() => window.rip.minimize()} title="Свернуть">
         <Minus size={16} />
       </button>
@@ -106,6 +104,7 @@ export function TitleBar(): React.JSX.Element {
       </div>
       <div className="titlebar-spacer" />
       <UpdateButton />
+      <DiscordButton className="titlebar-discord no-drag" />
       <WindowControls />
     </header>
   )

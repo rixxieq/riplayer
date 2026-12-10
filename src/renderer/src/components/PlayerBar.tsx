@@ -1,23 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  Gauge,
-  Heart,
-  ListMusic,
-  Maximize2,
-  MicVocal,
-  Moon,
-  Pause,
-  Play,
-  Repeat,
-  Repeat1,
-  Shuffle,
-  SkipBack,
-  SkipForward,
-  SlidersHorizontal,
-  Volume1,
-  Volume2,
-  VolumeX
-} from 'lucide-react'
+import { Gauge, Heart, ListMusic, Maximize2, MicVocal, Moon, Pause, PictureInPicture2, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, SlidersHorizontal, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { usePlayer } from '../store/player'
 import { useUi, type MenuItem } from '../store/ui'
 import { useUser } from '../store/user'
@@ -27,7 +9,6 @@ import { SeekBar } from './SeekBar'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks } from './ArtistLinks'
 import { trackMenu } from '../lib/actions'
-import { DiscordButton } from './DiscordButton'
 
 export function PlayButton({ size = 22, className = '' }: { size?: number; className?: string }): React.JSX.Element {
   const playing = usePlayer((s) => s.isPlaying)
@@ -260,7 +241,9 @@ export function PlayerBar(): React.JSX.Element {
         <button className={`icon-btn toggle ${eqOpen || eqEnabled ? 'on' : ''}`} onClick={() => ui.setEqOpen(!eqOpen)} title="Эквалайзер (E)">
           <SlidersHorizontal size={18} />
         </button>
-        <DiscordButton />
+        <button className="icon-btn" onClick={() => window.rip.setMini(true)} title="Мини-плеер (Ctrl+M)">
+          <PictureInPicture2 size={18} />
+        </button>
         <VolumeControl />
       </div>
     </footer>

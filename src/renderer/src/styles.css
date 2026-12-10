@@ -327,6 +327,9 @@ code {
 .update-btn:active {
   transform: scale(0.97);
 }
+.titlebar-discord {
+  margin-right: 6px;
+}
 .win-controls {
   display: flex;
   align-self: stretch;
@@ -486,6 +489,11 @@ code {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+.chips-sep {
+  width: 1px;
+  margin: 6px 4px;
+  background: var(--line);
 }
 .more-link {
   font-size: 13px;
@@ -2687,7 +2695,19 @@ label.setting {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 150px 0 20px;
+  padding: 0 0 0 20px;
+}
+.now-playing.fs .np-top {
+  padding-right: 20px;
+}
+.np-top .win-controls {
+  align-self: flex-start;
+  height: 40px;
+}
+.np-tabs .np-fs {
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
 }
 .np-context {
   flex: 1;

@@ -115,7 +115,7 @@ function MiniLyrics({ lines, smooth }: { lines: LyricLine[]; smooth: boolean }):
   }, [active, lines, smooth])
 
   return (
-    <div className="mini-lyrics no-drag" ref={box}>
+    <div className="mini-lyrics" ref={box}>
       <div className="mini-lyrics-col" ref={col}>
         {lines.slice(from, to).map((l, k) => {
           const i = from + k
@@ -132,7 +132,46 @@ function MiniLyrics({ lines, smooth }: { lines: LyricLine[]; smooth: boolean }):
   )
 }
 
+/** controls keep their clicks; everything else (cover, title, lyrics, background) moves the window */
+const NO_DRAG = 'button, input, .seek, .volume, .mini-seek, .mini-controls, .mini-win'
+
+type DragHandlers = Pick<React.HTMLAttributes<HTMLDivElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onLostPointerCapture' | 'onClickCapture'>
+
+function useWindowDrag(): DragHandlers {
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
+  const end = (): void => {
+    if (!drag.current) return
+    suppressClick.current = drag.current.moved
+    drag.current = null
+    window.rip.miniDragEnd()
+  }
+  return {
+    onPointerDown: (e) => {
+      if (e.button !== 0 || (e.target as Element).closest(NO_DRAG)) return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      drag.current = { x: e.screenX, y: e.screenY, moved: false }
+      suppressClick.current = false
+      window.rip.miniDragStart()
+    },
+    onPointerMove: (e) => {
+      // remember whether this became a drag, so releasing over a lyric line doesn't also seek
+      const d = drag.current
+      if (d && !d.moved && Math.abs(e.screenX - d.x) + Math.abs(e.screenY - d.y) >= 4) d.moved = true
+    },
+    onPointerUp: end,
+    onLostPointerCapture: end,
+    onClickCapture: (e) => {
+      if (suppressClick.current) {
+        suppressClick.current = false
+        e.stopPropagation()
+      }
+    }
+  }
+}
+
 export function MiniPlayer(): React.JSX.Element {
+  const dragHandlers = useWindowDrag()
   const t = useCurrentTrack()
   const playing = usePlayer((s) => s.isPlaying)
   const shuffle = usePlayer((s) => s.shuffle)
@@ -145,7 +184,7 @@ export function MiniPlayer(): React.JSX.Element {
 
   return (
     <div className="mini-host">
-      <div className={`mini drag ${hasLyrics ? 'has-lyrics' : 'no-lyrics'} ${gameMode ? 'game' : 'smooth'}`}>
+      <div {...dragHandlers} className={`mini ${hasLyrics ? 'has-lyrics' : 'no-lyrics'} ${gameMode ? 'game' : 'smooth'}`}>
         <Backdrop url={coverUrl(t?.coverId, true)} />
 
         <div className="mini-head">
@@ -210,7 +249,7 @@ export function MiniPlayer(): React.JSX.Element {
           <button className="icon-btn xs" title="Развернуть" onClick={() => window.rip.setMini(false)}>
             <Maximize2 size={13} />
           </button>
-          <button className="icon-btn xs" title="Закрыть" onClick={() => window.rip.close()}>
+          <button className="icon-btn xs" title="Закрыть мини-плеер" onClick={() => window.rip.setMini(false)}>
             <X size={14} />
           </button>
         </div>

@@ -42,6 +42,8 @@ export interface Album {
   artist: string
   artistId: string
   year: number | null
+  /** sort key YYYYMMDD; month/day are 00 when only the year is known */
+  released: number
   type: AlbumType
   trackIds: string[]
   duration: number
@@ -205,4 +207,5 @@ export type PlayerCommand = 'toggle' | 'next' | 'prev' | 'play' | 'pause'
 export interface WindowState {
   maximized: boolean
   mini: boolean
+  fullscreen: boolean
 }

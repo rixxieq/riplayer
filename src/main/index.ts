@@ -24,7 +24,7 @@ import { getLyrics } from './lyrics'
 import { DiscordPresence } from './discord'
 import { Updater } from './updater'
 import { flushState, loadBounds, loadStateSync, saveBounds, saveState } from './state'
-import type { PersistedState, PlayerCommand, PlayerStateMsg, Settings } from '../shared/types'
+import type { PersistedState, PlayerCommand, PlayerStateMsg, Settings, WindowState } from '../shared/types'
 
 app.setAppUserModelId('com.rixxieq.riplayer')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
@@ -286,7 +286,9 @@ function createWindow(): void {
   if (b.maximized) win.maximize()
 
   win.once('ready-to-show', () => win?.show())
-  const sendWinState = (): void => send('win:state', { maximized: win?.isMaximized() ?? false, mini })
+  const sendWinState = (): void => send('win:state', winState())
+  win.on('enter-full-screen', sendWinState)
+  win.on('leave-full-screen', sendWinState)
   win.on('maximize', sendWinState)
   win.on('unmaximize', sendWinState)
 
@@ -326,8 +328,46 @@ function createWindow(): void {
   }
 }
 
+let miniDrag: { timer: NodeJS.Timeout; from: Electron.Point; bounds: Electron.Rectangle; moved: boolean } | null = null
+
+function startMiniDrag(): void {
+  stopMiniDrag()
+  if (!win || !mini) return
+  const from = screen.getCursorScreenPoint()
+  const bounds = win.getBounds()
+  const d = {
+    from,
+    bounds,
+    moved: false,
+    timer: setInterval(() => {
+      if (!win || win.isDestroyed() || !mini) return stopMiniDrag()
+      const p = screen.getCursorScreenPoint()
+      const dx = p.x - from.x
+      const dy = p.y - from.y
+      if (!d.moved && Math.abs(dx) + Math.abs(dy) < 4) return
+      d.moved = true
+      // setBounds with the original size: setPosition drifts the size on scaled displays
+      win.setBounds({ ...bounds, x: bounds.x + dx, y: bounds.y + dy })
+    }, 8)
+  }
+  miniDrag = d
+  // safety net in case the release never arrives
+  setTimeout(() => miniDrag === d && stopMiniDrag(), 60_000)
+}
+
+function stopMiniDrag(): void {
+  if (!miniDrag) return
+  clearInterval(miniDrag.timer)
+  miniDrag = null
+}
+
+function winState(): WindowState {
+  return { maximized: win?.isMaximized() ?? false, mini, fullscreen: win?.isFullScreen() ?? false }
+}
+
 function setMini(on: boolean): void {
   if (!win || mini === on) return
+  if (on && win.isFullScreen()) win.setFullScreen(false)
   mini = on
   if (on) {
     normalBounds = win.isMaximized() ? null : win.getBounds()
@@ -359,7 +399,7 @@ function setMini(on: boolean): void {
       win.center()
     }
   }
-  send('win:state', { maximized: win.isMaximized(), mini })
+  send('win:state', winState())
 }
 
 function registerIpc(): void {
@@ -423,8 +463,14 @@ function registerIpc(): void {
     else win.maximize()
   })
   ipcMain.on('win:close', () => win?.close())
+  ipcMain.on('win:fullscreen', (_e, on: boolean) => {
+    if (win && !mini) win.setFullScreen(!!on)
+  })
   ipcMain.on('win:mini', (_e, on: boolean) => setMini(on))
-  ipcMain.handle('win:state', () => ({ maximized: win?.isMaximized() ?? false, mini }))
+  // mini player moves with the cursor while a button is held anywhere outside its controls
+  ipcMain.on('mini:dragStart', () => startMiniDrag())
+  ipcMain.on('mini:dragEnd', () => stopMiniDrag())
+  ipcMain.handle('win:state', () => winState())
   ipcMain.on('player:state', (_e, s: PlayerStateMsg) => {
     const changed = s.playing !== lastPlayer.playing || s.hasTrack !== lastPlayer.hasTrack || s.title !== lastPlayer.title
     lastPlayer = s

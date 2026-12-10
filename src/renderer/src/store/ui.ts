@@ -57,6 +57,7 @@ interface UiState {
   query: string
   mini: boolean
   maximized: boolean
+  fullscreen: boolean
   navigate: (r: Route) => void
   goBack: () => void
   goForward: () => void
@@ -70,7 +71,7 @@ interface UiState {
   dismissToast: (id: number) => void
   setModal: (m: Modal) => void
   setQuery: (q: string) => void
-  setWin: (p: { mini?: boolean; maximized?: boolean }) => void
+  setWin: (p: { mini?: boolean; maximized?: boolean; fullscreen?: boolean }) => void
 }
 
 const routeKey = (r: Route): string => `${r.name}:${r.id ?? ''}`
@@ -90,6 +91,7 @@ export const useUi = create<UiState>((set, get) => ({
   query: '',
   mini: false,
   maximized: false,
+  fullscreen: false,
   navigate: (r) => {
     const cur = get().route
     if (routeKey(cur) === routeKey(r)) return
@@ -108,7 +110,11 @@ export const useUi = create<UiState>((set, get) => ({
   },
   setPanel: (p) => set({ panel: p }),
   togglePanel: (p) => set({ panel: get().panel === p ? null : p }),
-  setNowPlaying: (v) => set({ nowPlaying: v }),
+  setNowPlaying: (v) => {
+    // fullscreen belongs to the big player: closing it gives the taskbar back
+    if (!v && get().fullscreen) window.rip.setFullscreen(false)
+    set({ nowPlaying: v })
+  },
   setEqOpen: (v) => set({ eqOpen: v }),
   openMenu: (x, y, items) => set({ menu: { x, y, items } }),
   closeMenu: () => set({ menu: null }),

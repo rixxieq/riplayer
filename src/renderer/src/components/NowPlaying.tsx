@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ListMusic, MicVocal } from 'lucide-react'
+import { ChevronDown, ListMusic, Maximize, MicVocal, Minimize } from 'lucide-react'
 import { usePlayer } from '../store/player'
 import { useUi } from '../store/ui'
 import { useUser } from '../store/user'
@@ -12,6 +12,7 @@ import { ArtistLinks } from './ArtistLinks'
 import { LyricsView } from './Lyrics'
 import { QueuePanel } from './QueuePanel'
 import { Visualizer } from './Visualizer'
+import { WindowControls } from './TitleBar'
 
 export function NowPlaying(): React.JSX.Element | null {
   const open = useUi((s) => s.nowPlaying)
@@ -19,6 +20,7 @@ export function NowPlaying(): React.JSX.Element | null {
   const playing = usePlayer((s) => s.isPlaying)
   const context = usePlayer((s) => s.context)
   const showViz = useUser((s) => s.settings.visualizer)
+  const fullscreen = useUi((s) => s.fullscreen)
   const [side, setSide] = useState<'lyrics' | 'queue'>('lyrics')
   const [shown, setShown] = useState(open)
 
@@ -35,7 +37,7 @@ export function NowPlaying(): React.JSX.Element | null {
   const ui = useUi.getState()
 
   return (
-    <div className={`now-playing ${open ? 'open' : 'closing'}`}>
+    <div className={`now-playing ${open ? 'open' : 'closing'} ${fullscreen ? 'fs' : ''}`}>
       <div className="np-bg">
         {bg && <img src={bg} alt="" />}
         <div className="np-shade" />
@@ -59,7 +61,15 @@ export function NowPlaying(): React.JSX.Element | null {
           <button className={`chip ${side === 'queue' ? 'on' : ''}`} onClick={() => setSide('queue')}>
             <ListMusic size={15} /> Очередь
           </button>
+          <button
+            className="icon-btn np-fs"
+            onClick={() => window.rip.setFullscreen(!fullscreen)}
+            title={fullscreen ? 'Выйти из полноэкранного режима (F11, Esc)' : 'Во весь экран (F11)'}
+          >
+            {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+          </button>
         </div>
+        {!fullscreen && <WindowControls />}
       </div>
       <div className="np-main">
         <div className="np-left">

@@ -243,3 +243,33 @@ export function readDragTracks(e: React.DragEvent): string[] | null {
     return null
   }
 }
+
+/**
+ * Double-click on a library entry in the sidebar: play it with the current shuffle setting.
+ * Repeat stays, except "repeat one" becomes "repeat all" so the whole collection plays.
+ */
+export function playCollection(kind: 'tracks' | 'liked' | { playlistId: string }): void {
+  const lib = useLibrary.getState()
+  let ids: string[]
+  let ctx: PlayContext
+  if (kind === 'tracks') {
+    ids = lib.tracks.map((t) => t.id)
+    ctx = { type: 'tracks', label: 'Все треки' }
+  } else if (kind === 'liked') {
+    ids = Object.entries(useUser.getState().likes)
+      .filter(([id]) => lib.byId[id])
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => id)
+    ctx = { type: 'liked', label: 'Любимые треки' }
+  } else {
+    const pl = useUser.getState().playlists.find((p) => p.id === kind.playlistId)
+    if (!pl) return
+    ids = pl.trackIds.filter((id) => lib.byId[id])
+    ctx = { type: 'playlist', id: pl.id, label: pl.name }
+  }
+  if (!ids.length) return
+  const p = usePlayer.getState()
+  if (p.repeat === 'one') usePlayer.setState({ repeat: 'all' })
+  // shuffle on: start from a random track
+  p.playTracks(ids, p.shuffle ? -1 : 0, ctx)
+}

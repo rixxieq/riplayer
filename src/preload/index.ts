@@ -48,6 +48,9 @@ const api = {
   toggleMaximize: (): void => ipcRenderer.send('win:toggleMaximize'),
   close: (): void => ipcRenderer.send('win:close'),
   setMini: (on: boolean): void => ipcRenderer.send('win:mini', on),
+  setFullscreen: (on: boolean): void => ipcRenderer.send('win:fullscreen', on),
+  miniDragStart: (): void => ipcRenderer.send('mini:dragStart'),
+  miniDragEnd: (): void => ipcRenderer.send('mini:dragEnd'),
   getWindowState: (): Promise<WindowState> => ipcRenderer.invoke('win:state'),
   onWindowState: (cb: (s: WindowState) => void) => on('win:state', cb),
 

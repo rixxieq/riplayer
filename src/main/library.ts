@@ -8,7 +8,19 @@ import type { Album, AlbumType, Artist, LibrarySnapshot, ScanProgress, Track } f
 
 export const AUDIO_EXT = new Set(['.mp3', '.flac', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wav', '.webm'])
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png'])
-const CACHE_VERSION = 3
+const CACHE_VERSION = 4
+
+/** "2023-03-24", "2024/3/22", "2023.03.24 - Title" -> 20230324; "2023-05" -> 20230500; bare years -> null */
+function dateKey(s: string | undefined | null): number | null {
+  if (!s) return null
+  const m = /(?:^|\D)((?:19|20)\d{2})[-./_ ](\d{1,2})(?:[-./_ ](\d{1,2}))?(?:\D|$)/.exec(s)
+  if (!m) return null
+  const y = +m[1]
+  const mo = +m[2]
+  const d = m[3] ? +m[3] : 0
+  if (mo < 1 || mo > 12 || d > 31) return null
+  return y * 10000 + mo * 100 + d
+}
 
 /** Data read from a single file; everything else is derived when the snapshot is built. */
 interface RawTrack {
@@ -23,6 +35,8 @@ interface RawTrack {
   trackNo: number | null
   discNo: number | null
   year: number | null
+  /** full release date from tags, YYYYMMDD (month/day may be 00) */
+  date: number | null
   genre: string | null
   duration: number
   codec: string
@@ -445,6 +459,7 @@ export class Library extends EventEmitter {
       trackNo: null,
       discNo: null,
       year: null,
+      date: null,
       genre: null,
       duration: 0,
       codec: ext.slice(1).toUpperCase(),
@@ -484,6 +499,7 @@ export class Library extends EventEmitter {
       trackNo: c.trackNumber ?? null,
       discNo: c.discNumber ?? null,
       year: c.year ?? (c.date ? parseInt(c.date, 10) || null : null),
+      date: dateKey(c.originalDate) ?? dateKey(c.date) ?? dateKey(c.releaseDate),
       genre: c.genres?.[0] ?? null,
       duration: fm.duration ?? 0,
       codec,
@@ -767,6 +783,11 @@ export class Library extends EventEmitter {
         const m = /(?:^|\D)((?:19|20)\d{2})(?:\D|$)/.exec(path.basename([...acc.dirs][0]))
         year = m ? parseInt(m[1], 10) : null
       }
+      // release date for ordering inside a year: tags, then a dated folder name like "2023.03.24 - Title"
+      const rawDates = acc.pres.map((p) => p.raw.date).filter((d): d is number => !!d && Math.floor(d / 10000) === year)
+      let released = rawDates.length ? Math.min(...rawDates) : null
+      if (!released) for (const d of acc.dirs) released ??= dateKey(path.basename(d))
+      if (!released || (year && Math.floor(released / 10000) !== year)) released = (year ?? 0) * 10000
       const coverId = mostCommon(albumTracks.map((t) => t.coverId).filter(Boolean) as string[]) ?? null
       const relDirs = [...acc.dirs].map((d) => path.relative(root, d)).join('|')
       const n = albumTracks.length
@@ -785,6 +806,7 @@ export class Library extends EventEmitter {
         artist: albumArtist,
         artistId,
         year,
+        released,
         type,
         trackIds: albumTracks.map((t) => t.id),
         duration: albumTracks.reduce((s, t) => s + t.duration, 0),
@@ -812,7 +834,7 @@ export class Library extends EventEmitter {
       if (!votes) return name
       return [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0]
     }
-    albums.sort((a, b) => a.artist.localeCompare(b.artist, 'ru') || (b.year ?? 0) - (a.year ?? 0) || a.title.localeCompare(b.title, 'ru'))
+    albums.sort((a, b) => a.artist.localeCompare(b.artist, 'ru') || b.released - a.released || a.title.localeCompare(b.title, 'ru'))
     for (const al of albums) {
       let ar = artistsMap.get(al.artistId)
       if (!ar) {

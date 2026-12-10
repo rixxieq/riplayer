@@ -4,7 +4,7 @@ import { useUi, type RouteName } from '../store/ui'
 import { useUser } from '../store/user'
 import { useLibrary, resolveTracks } from '../store/library'
 import { usePlayer } from '../store/player'
-import { addToPlaylist, playlistMenu, promptNewPlaylist, readDragTracks, DND_TYPE } from '../lib/actions'
+import { addToPlaylist, playCollection, playlistMenu, promptNewPlaylist, readDragTracks, DND_TYPE } from '../lib/actions'
 import { Mosaic } from './Cover'
 import { nTracks } from '../lib/format'
 
@@ -48,6 +48,8 @@ export function Sidebar(): React.JSX.Element {
               nav({ name: n.name })
               if (n.name === 'search') window.setTimeout(() => window.dispatchEvent(new Event('rip:focus-search')), 0)
             }}
+            onDoubleClick={n.name === 'tracks' || n.name === 'liked' ? () => playCollection(n.name as 'tracks' | 'liked') : undefined}
+            title={n.name === 'tracks' || n.name === 'liked' ? 'Двойной щелчок — слушать' : undefined}
             onDragOver={n.name === 'liked' ? (e) => e.dataTransfer.types.includes(DND_TYPE) && (e.preventDefault(), setDropTarget('liked')) : undefined}
             onDragLeave={() => setDropTarget(null)}
             onDrop={
@@ -94,6 +96,8 @@ export function Sidebar(): React.JSX.Element {
                 key={p.id}
                 className={`pl-item ${active ? 'active' : ''} ${dropTarget === p.id ? 'drop' : ''}`}
                 onClick={() => nav({ name: 'playlist', id: p.id })}
+                onDoubleClick={() => playCollection({ playlistId: p.id })}
+                title="Двойной щелчок — слушать"
                 onContextMenu={(e) => {
                   e.preventDefault()
                   useUi.getState().openMenu(e.clientX, e.clientY, playlistMenu(p))

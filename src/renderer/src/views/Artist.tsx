@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, History } from 'lucide-react'
+import { usePlayer } from '../store/player'
 import { useLibrary, resolveTracks } from '../store/library'
 import { useUser } from '../store/user'
 import { artistMenu } from '../lib/actions'
@@ -20,6 +22,7 @@ export function ArtistView({ id }: { id: string }): React.JSX.Element {
   const likes = useUser((s) => s.likes)
   const [filter, setFilter] = useState<Filter>('all')
   const [showAll, setShowAll] = useState(false)
+  const [oldFirst, setOldFirst] = useState(false)
 
   const tracks = useMemo(() => (artist ? resolveTracks(artist.trackIds) : []), [artist])
   const popular = useMemo(() => {
@@ -35,7 +38,26 @@ export function ArtistView({ id }: { id: string }): React.JSX.Element {
     album: albums.filter((a) => a.type === 'album').length,
     singles: albums.filter((a) => a.type !== 'album').length
   }
-  const shown = albums.filter((a) => filter === 'all' || (filter === 'singles' ? a.type !== 'album' : a.type === filter))
+  const filtered = albums.filter((a) => filter === 'all' || (filter === 'singles' ? a.type !== 'album' : a.type === filter))
+  // releases in the order they came out; the library lists them newest first
+  const chrono = [...filtered].sort((a, b) => a.released - b.released || a.title.localeCompare(b.title, 'ru'))
+  const shown = oldFirst ? chrono : [...chrono].reverse()
+  const chronoCtx: PlayContext = {
+    type: 'other',
+    id: `chrono:${artist.id}:${filter}`,
+    label: `${artist.name} — ${filter === 'album' ? 'альбомы' : filter === 'singles' ? 'синглы и EP' : 'дискография'} по порядку выхода`
+  }
+  const playChrono = (): void => {
+    const p = usePlayer.getState()
+    const cur = p.context
+    if (cur?.type === chronoCtx.type && cur.id === chronoCtx.id) return p.toggle()
+    p.playTracks(
+      chrono.flatMap((a) => a.trackIds),
+      0,
+      chronoCtx,
+      { shuffle: false }
+    )
+  }
   const ctx: PlayContext = { type: 'artist', id: artist.id, label: artist.name }
   const totalPlays = tracks.reduce((s, t) => s + (stats[t.id]?.plays ?? 0), 0)
   const bg = coverUrl(artist.coverId)
@@ -75,6 +97,18 @@ export function ArtistView({ id }: { id: string }): React.JSX.Element {
         <div className="section-head">
           <h2>Дискография</h2>
           <div className="chips">
+            <button className="chip" onClick={playChrono} disabled={!chrono.length} title="Все релизы подряд, от первого к последнему">
+              <History size={14} /> Слушать по порядку выхода
+            </button>
+            <button
+              className="chip"
+              onClick={() => setOldFirst(!oldFirst)}
+              title={oldFirst ? 'Сейчас: сначала старые. Показать сначала новые' : 'Сейчас: сначала новые. Показать сначала старые'}
+            >
+              {oldFirst ? <ArrowUpNarrowWide size={14} /> : <ArrowDownWideNarrow size={14} />}
+              {oldFirst ? 'Сначала старые' : 'Сначала новые'}
+            </button>
+            <span className="chips-sep" />
             <button className={`chip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
               Все
             </button>

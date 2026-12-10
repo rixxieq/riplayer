@@ -108,8 +108,17 @@ function useKeyboard(): void {
             p.setVolume(p.volume - 0.05)
           }
           return
+        case 'F11':
+          e.preventDefault()
+          if (ui.fullscreen) window.rip.setFullscreen(false)
+          else {
+            if (!ui.nowPlaying) ui.setNowPlaying(true)
+            window.rip.setFullscreen(true)
+          }
+          return
         case 'Escape':
           if (ui.eqOpen) ui.setEqOpen(false)
+          else if (ui.fullscreen) window.rip.setFullscreen(false)
           else if (ui.nowPlaying) ui.setNowPlaying(false)
           else if (ui.panel) ui.setPanel(null)
           return

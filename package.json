@@ -1,7 +1,7 @@
 {
   "name": "riplayer",
   "productName": "riplayer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "riplayer вЂ” СЃРѕРІСЂРµРјРµРЅРЅС‹Р№ РјСѓР·С‹РєР°Р»СЊРЅС‹Р№ РїР»РµРµСЂ РґР»СЏ Р»РѕРєР°Р»СЊРЅРѕР№ РєРѕР»Р»РµРєС†РёРё",
   "main": "./out/main/index.js",
   "author": "rixxieq",
